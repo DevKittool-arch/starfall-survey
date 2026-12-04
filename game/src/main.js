@@ -4,6 +4,7 @@ import { genGalaxy, genSystem, GALAXY_W, GALAXY_H, N_SYSTEMS } from './world.js'
 import { mulberry32, range, logTime } from './rng.js';
 const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 import { sfx } from './audio.js';
+import { drawMinimap } from './minimap.js';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
@@ -32,11 +33,13 @@ const G = {
 };
 
 const ship = { x: 0, y: -520, vx: 0, vy: 0, angle: -Math.PI / 2 };
+G.ship = ship; // exposed for the minimap (drawMinimap reads G.ship)
 const cam = { x: 0, y: 0 };
 let particles = [];
 let shake = 0;
 let dockTarget = null, dockProg = 0, dockKeyHeld = false;
 let invuln = 0, thrustSfxT = 0, lowFuelWarned = false;
+let thrustingNow = false; // true while player input is driving the engines
 
 const keys = {};
 window.addEventListener('keydown', e => {
@@ -56,6 +59,17 @@ function addLog(html) {
   const el = $('log');
   el.innerHTML = G.log.slice(-40).map(e => `<div><span class="t">${e.t}</span>${e.html}</div>`).join('');
   el.parentElement.scrollTop = el.parentElement.scrollHeight;
+}
+
+function showBanner(msg) {
+  const b = $('banner');
+  b.textContent = msg;
+  b.classList.remove('hidden', 'show');
+  void b.offsetWidth; // restart the fade transition
+  b.classList.add('show');
+  clearTimeout(showBanner._h); clearTimeout(showBanner._h2);
+  showBanner._h = setTimeout(() => b.classList.remove('show'), 2300);
+  showBanner._h2 = setTimeout(() => b.classList.add('hidden'), 2750);
 }
 
 function toast(msg) {
@@ -146,7 +160,8 @@ function updateSystem(dt) {
   if (keys.KeyA || keys.ArrowLeft) ix -= 1;
   if (keys.KeyD || keys.ArrowRight) ix += 1;
   const il = Math.hypot(ix, iy);
-  const thrusting = il > 0 && G.fuel > 0.5;
+  thrustingNow = il > 0 && G.fuel > 0.5;
+  const thrusting = thrustingNow;
   if (thrusting) {
     ix /= il; iy /= il;
     ship.vx += ix * 150 * dt; ship.vy += iy * 150 * dt;
@@ -283,6 +298,7 @@ function surveyPlanet(p) {
     sys.cataloged = true;
     G.data += 30;
     addLog(`<b style="color:#8fd0ff">SYSTEM CATALOGUED</b> — ${sys.name} fully surveyed, +30 data`);
+    showBanner(`SYSTEM CATALOGUED — ${sys.name}`);
   }
   // win check
   if (G.sitesDone >= G.galaxy.totalSites) endGame(true);
@@ -608,6 +624,19 @@ function drawSystem() {
 
   // ship
   const shipX = sx(ship.x), shipY = sy(ship.y);
+
+  // engine glow at the ship's exhaust when thrusting
+  if (thrustingNow) {
+    const ex = shipX - Math.cos(ship.angle) * 15 * zoom;
+    const ey = shipY - Math.sin(ship.angle) * 15 * zoom;
+    const eg = ctx.createRadialGradient(ex, ey, 0, ex, ey, 24 * zoom);
+    eg.addColorStop(0, 'rgba(255,190,100,0.5)');
+    eg.addColorStop(0.5, 'rgba(120,190,255,0.18)');
+    eg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = eg;
+    ctx.beginPath(); ctx.arc(ex, ey, 24 * zoom, 0, 7); ctx.fill();
+  }
+
   if (invuln <= 0 || Math.floor(G.t * 12) % 2 === 0) {
     ctx.save(); ctx.translate(shipX, shipY); ctx.rotate(ship.angle);
     ctx.fillStyle = '#dff0ff';
@@ -650,6 +679,9 @@ function drawSystem() {
     }
   }
   ctx.restore();
+
+  // minimap (screen space — outside the shaken transform)
+  drawMinimap(ctx, G, layout, planetPos, null);
 
   // system header
   const sys = G.galaxy.systems[G.curSys];
