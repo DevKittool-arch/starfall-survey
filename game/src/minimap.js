@@ -4,7 +4,7 @@
 //   G must expose .ship {x,y,angle}, .t (flight time)
 //   zoomFn(worldDist) -> px is an optional scale override; pass null for auto-fit.
 export function drawMinimap(ctx, G, layout, planetPos, zoomFn) {
-  const M = 110;                 // panel edge length (px)
+  const M = 118;                 // panel edge length (px)
   const H = ctx.canvas.height / (window.devicePixelRatio || 1);
   const x0 = 14, y0 = H - M - 52; // bottom-left, clear of the header line
   const cx = x0 + M / 2, cy = y0 + M / 2;
@@ -18,44 +18,55 @@ export function drawMinimap(ctx, G, layout, planetPos, zoomFn) {
 
   const toMap = (wx, wy) => [cx + px(wx), cy + px(wy)];
 
-  // translucent panel
+  // translucent panel with a soft inner glow
   ctx.save();
   ctx.beginPath();
-  if (ctx.roundRect) ctx.roundRect(x0, y0, M, M, 8); else ctx.rect(x0, y0, M, M);
-  ctx.fillStyle = 'rgba(8,14,30,0.72)';
+  if (ctx.roundRect) ctx.roundRect(x0, y0, M, M, 10); else ctx.rect(x0, y0, M, M);
+  ctx.fillStyle = 'rgba(7,13,28,0.78)';
   ctx.fill();
-  ctx.strokeStyle = 'rgba(110,160,255,0.28)';
+  ctx.strokeStyle = 'rgba(120,175,255,0.35)';
   ctx.lineWidth = 1;
   ctx.stroke();
+  const pg = ctx.createRadialGradient(cx, cy, R * 0.4, cx, cy, R);
+  pg.addColorStop(0, 'rgba(0,0,0,0)');
+  pg.addColorStop(1, 'rgba(80,140,255,0.08)');
+  ctx.fillStyle = pg;
+  ctx.fill();
 
   // clip drawing to the radar circle
   ctx.beginPath(); ctx.arc(cx, cy, R, 0, 7); ctx.clip();
-  ctx.fillStyle = 'rgba(6,10,22,0.5)';
+  ctx.fillStyle = 'rgba(6,10,22,0.55)';
   ctx.fillRect(x0, y0, M, M);
 
   // range rings
-  ctx.strokeStyle = 'rgba(110,160,255,0.10)';
+  ctx.strokeStyle = 'rgba(120,175,255,0.12)';
   for (const f of [0.33, 0.66]) {
     ctx.beginPath(); ctx.arc(cx, cy, R * f, 0, 7); ctx.stroke();
   }
 
+  // planet orbit tracks
+  for (const p of layout.planets) {
+    ctx.strokeStyle = 'rgba(110,160,255,0.10)';
+    ctx.beginPath(); ctx.arc(cx, cy, px(p.orbit), 0, 7); ctx.stroke();
+  }
+
   // asteroid belt ring
   if (layout.belt) {
-    ctx.strokeStyle = 'rgba(160,140,115,0.35)';
+    ctx.strokeStyle = 'rgba(170,150,120,0.4)';
     ctx.lineWidth = Math.max(1, px(layout.belt.outer) - px(layout.belt.inner));
     ctx.beginPath(); ctx.arc(cx, cy, (px(layout.belt.inner) + px(layout.belt.outer)) / 2, 0, 7); ctx.stroke();
     ctx.lineWidth = 1;
   }
 
   // star at center with glow
-  const sg = ctx.createRadialGradient(cx, cy, 0, cx, cy, 12);
-  sg.addColorStop(0, 'rgba(255,230,180,0.95)');
-  sg.addColorStop(0.4, 'rgba(255,200,120,0.35)');
+  const sg = ctx.createRadialGradient(cx, cy, 0, cx, cy, 14);
+  sg.addColorStop(0, 'rgba(255,236,190,1)');
+  sg.addColorStop(0.3, 'rgba(255,205,125,0.45)');
   sg.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = sg;
-  ctx.beginPath(); ctx.arc(cx, cy, 12, 0, 7); ctx.fill();
-  ctx.fillStyle = '#ffe9c4';
-  ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy, 14, 0, 7); ctx.fill();
+  ctx.fillStyle = '#ffedc9';
+  ctx.beginPath(); ctx.arc(cx, cy, 3, 0, 7); ctx.fill();
 
   // planet dots: site = gold diamond, surveyed = green tick, else tinted dot
   for (const p of layout.planets) {
@@ -111,7 +122,7 @@ export function drawMinimap(ctx, G, layout, planetPos, zoomFn) {
   ctx.restore();
 
   // label
-  ctx.fillStyle = 'rgba(127,156,201,0.8)';
+  ctx.fillStyle = 'rgba(140,175,230,0.85)';
   ctx.font = '9px "Segoe UI",sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText('SYSTEM MAP', x0 + 6, y0 + M - 6);
+  ctx.fillText('TACTICAL · L = LOG', x0 + 7, y0 + M - 7);
 }
