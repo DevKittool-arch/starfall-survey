@@ -5,22 +5,48 @@ export const GALAXY_W = 1700;
 export const GALAXY_H = 1050;
 export const N_SYSTEMS = 12;
 
+// Per-system archetypes: influence planet/site counts and flavor text.
+export const SYSTEM_TYPES = {
+  rich:      { label: 'Resource-rich', planetsBias: +1, siteChance: 0.55,
+               blurb: 'surveyors charted heavy xenocrystal seams and unclaimed salvage here' },
+  hazard:    { label: 'Hazard',       planetsBias: 0,  siteChance: 0.45,
+               blurb: 'radiation bands and storm cells make docking runs a gamble' },
+  quiet:     { label: 'Quiet',        planetsBias: -1, siteChance: 0.35,
+               blurb: 'few bodies, little traffic — ideal for quiet listening' },
+  resource:  { label: 'Resource',     planetsBias: 0,  siteChance: 0.5,
+               blurb: 'asteroid belts and ice depots ring the outer orbits' },
+};
+
+const STAR_CLASS = {
+  G: 'a yellow G-type primary, steady and sunlike',
+  K: 'an orange K-dwarf, dim but long-lived',
+  F: 'a pale F-type star, hot and brilliant',
+  M: 'a red M-dwarf, faint and storm-prone',
+  A: 'a blue-white A-type giant, searing and short-lived',
+};
+
 export function genGalaxy(seed = (Math.random() * 1e9) | 0) {
   const rng = mulberry32(seed);
   const systems = [];
   for (let i = 0; i < N_SYSTEMS; i++) {
+    const star = pick(rng, ['G', 'K', 'F', 'M', 'A']);
+    const type = i === 0 ? 'rich' : pick(rng, ['rich', 'hazard', 'quiet', 'resource']);
+    let planets = irange(rng, 1, 3) + SYSTEM_TYPES[type].planetsBias;
+    planets = Math.max(1, Math.min(4, planets));
     systems.push({
       id: i,
       name: systemName(rng, i),
       x: range(rng, 120, GALAXY_W - 120),
       y: range(rng, 120, GALAXY_H - 120),
-      star: pick(rng, ['G', 'K', 'F', 'M', 'A']),
-      planets: irange(rng, 1, 3),
+      star,
+      type,
+      planets,
       sites: 0,
       visited: false,
       cataloged: false,
       surveyedIdx: new Set(),
       lane: [],
+      description: `${STAR_CLASS[star]} in a ${SYSTEM_TYPES[type].label.toLowerCase()} system — ${SYSTEM_TYPES[type].blurb}`,
     });
   }
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -42,7 +68,7 @@ export function genGalaxy(seed = (Math.random() * 1e9) | 0) {
   let totalSites = 0;
   for (const s of systems) {
     if (s.id === 0) { s.sites = 0; continue; }
-    s.sites = Math.min(rng() < 0.45 ? 2 : 1, s.planets);
+    s.sites = Math.min(rng() < SYSTEM_TYPES[s.type].siteChance ? 2 : 1, s.planets);
     totalSites += s.sites;
   }
   return { systems, totalSites, seed };
@@ -81,6 +107,10 @@ export function genSystem(sys, galaxySeed) {
       depot: t === 'ice' && rng() < 0.5,
       flavor: pick(rng, FLAVOR[t] || FLAVOR.barren),
       siteDesc: hasSite ? pick(rng, SITE_FLAVOR) : null,
+      // data-only: moon count; gas giants carry the most, rocky worlds a few
+      moons: t === 'gas' ? irange(rng, 0, 3)
+           : rng() < 0.35 ? irange(rng, 0, 2)
+           : 0,
     });
   }
   // guarantee every marked site is placed (rng()<0.8 can skip otherwise -> unwinnable)
@@ -93,6 +123,12 @@ export function genSystem(sys, galaxySeed) {
   }
   const beltInner = planets.length > 2 ? 340 : 250;
   const beltOuter = planets.length > 2 ? 430 : 380;
+  // ~1 in 4 systems carries a second, wider debris ring (data only for now)
+  const hasRing2 = planets.length > 2 && rng() < 0.3;
+  const belt2 = hasRing2
+    ? { inner: beltOuter + irange(rng, 60, 90), outer: beltOuter + irange(rng, 140, 190) }
+    : null;
+  const storm = rng() < 0.15; // data-only flag: charged-particle storm zone
   const asteroids = [];
   const nAst = irange(rng, 34, 52);
   for (let i = 0; i < nAst; i++) {
@@ -105,5 +141,5 @@ export function genSystem(sys, galaxySeed) {
       shade: irange(rng, 0, 2),
     });
   }
-  return { starCore, starEdge, planets, asteroids, belt: { inner: beltInner, outer: beltOuter } };
+  return { starCore, starEdge, planets, asteroids, belt: { inner: beltInner, outer: beltOuter }, belt2, storm };
 }

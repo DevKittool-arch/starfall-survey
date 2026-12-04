@@ -23,6 +23,16 @@ export function systemName(rng, i) {
   return pick(rng, SYL_A) + pick(rng, SYL_B) + ' ' + pick(rng, SYL_C);
 }
 
+// Larger, three-syllable pool for alternate system naming (star-name flavor).
+export const STAR_NAME_A = ['Aurel', 'Bren', 'Cass', 'Dorn', 'Elu', 'Fen', 'Gor', 'Hale', 'Ily', 'Jor', 'Keth', 'Luma', 'Mor', 'Nyx', 'Ost', 'Phae', 'Quor', 'Ryn', 'Sel', 'Tav', 'Ulm', 'Vey', 'Wren', 'Xan', 'Yll', 'Zev'];
+export const STAR_NAME_B = ['ion', 'ara', 'us', 'eth', 'or', 'ane', 'ek', 'yx', 'os', 'un', 'ix', 'eph'];
+export const STAR_NAME_C = ['Reach', 'March', 'Deep', 'Crossing', 'Drift', 'Hollow', 'Hold', 'Veil', 'Watch', 'Rest', 'Point', 'Gate', 'Fell', 'Mere'];
+
+export function systemNameAlt(rng, i) {
+  if (i === 0) return 'Vesper Gate';
+  return pick(rng, STAR_NAME_A) + pick(rng, STAR_NAME_B) + ' ' + pick(rng, STAR_NAME_C);
+}
+
 export function planetName(rng, sysName, idx) {
   const greek = ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta', 'Eta', 'Theta'];
   return `${greek[idx % greek.length]} ${sysName.split(' ')[0]}`;
@@ -39,13 +49,13 @@ export const PLANET_TYPES = {
 };
 
 export const FLAVOR = {
-  terran:  ['verdant continents under thin cloud', 'shallow warm seas and sparse archipelagos', 'a single supercontinent ringed by reefs'],
-  desert:  ['endless ergs of rust-red sand', 'dry riverbeds cut through mesas', 'dune seas hiding buried machinery'],
-  ice:     ['fractured pack-ice over dark oceans', 'cryovolcanic plumes on the night side', 'ancient glaciers with blue crevasses'],
-  volcanic:['basalt plains under constant eruption', 'obsidian fields venting heat', 'a cracked crust glowing at the poles'],
-  crystal: ['geode caves of resonant lattice', 'shard forests that hum in solar wind', 'a buried lattice of piezoelectric rock'],
-  gas:     ['banded storms wider than continents', 'a thin ring of shepherd moons', 'auroras rippling over the poles'],
-  barren:  ['a cratered regolith of nickel dust', 'ancient impact basins, silent for eons', 'metal-rich scree over a dead core'],
+  terran:  ['verdant continents under thin cloud', 'shallow warm seas and sparse archipelagos', 'a single supercontinent ringed by reefs', 'monsoon forests crowding equatorial coasts', 'temperate highlands threaded by slow rivers'],
+  desert:  ['endless ergs of rust-red sand', 'dry riverbeds cut through mesas', 'dune seas hiding buried machinery', 'salt flats mirroring a pale sun', 'canyon country stripped to red stone'],
+  ice:     ['fractured pack-ice over dark oceans', 'cryovolcanic plumes on the night side', 'ancient glaciers with blue crevasses', 'a frozen methane haze over the poles', 'pressure ridges of blue-white ice'],
+  volcanic:['basalt plains under constant eruption', 'obsidian fields venting heat', 'a cracked crust glowing at the poles', 'lava rivers feeding a sulfur sky', 'ash deserts beneath a red twilight'],
+  crystal: ['geode caves of resonant lattice', 'shard forests that hum in solar wind', 'a buried lattice of piezoelectric rock', 'violet dunes glittering with microcrystals', 'a cathedral of grown quartz spires'],
+  gas:     ['banded storms wider than continents', 'a thin ring of shepherd moons', 'auroras rippling over the poles', 'a roiling Great Red analog churning for centuries', 'metallic hydrogen depths below cloud decks'],
+  barren:  ['a cratered regolith of nickel dust', 'ancient impact basins, silent for eons', 'metal-rich scree over a dead core', 'a plain of fused glass from an old bombardment', 'scoured highlands of iron-rich dust'],
 };
 
 export const SITE_FLAVOR = [
@@ -56,6 +66,28 @@ export const SITE_FLAVOR = [
   'anomalous mass reading beneath the regolith',
   'abandoned mining operation, tools intact',
   'signal echo matching no known catalog',
+  'a frozen ark pod drifting off-station',
+  'ancient navigation buoy, still cycling power',
+  'xenofossil strata exposed by recent erosion',
+  'a graveyard of automated drones in neat rows',
+  'thermal vent field venting exotic chemistry',
+  'a sealed precursor cache, seals intact',
+  'melting permafrost revealing buried hull plating',
+];
+
+// Descriptors for moon types and unexplained anomalies (data flavor only).
+export const MOON_FLAVOR = [
+  'an ice moon with geysers on its trailing face',
+  'a captured asteroid now in slow orbit',
+  'a cratered world of ancient lava plains',
+  'a tiny moon ringed by its own dust veil',
+  'a tidally locked ball of frost and rock',
+];
+export const ANOMALY_FLAVOR = [
+  'local gravity wells that refuse to resolve',
+  'a standing distortion in the background stars',
+  'compass readings that spin freely nearby',
+  'an empty patch of sky where noise should be',
 ];
 
 export function logTime(t) {
