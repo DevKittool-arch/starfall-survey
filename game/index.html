@@ -8,6 +8,7 @@
 </head>
 <body>
 <canvas id="game"></canvas>
+<div id="vignette"></div>
 <div id="hud" class="hidden">
   <div id="resources">
     <div class="res"><span class="k">FUEL</span><span class="v" id="r-fuel">100</span></div>
@@ -17,11 +18,12 @@
   </div>
   <div id="objective"></div>
   <div id="prompt" class="hidden"></div>
+  <div id="syshint" class="hidden">WASD THRUST &middot; HOLD <b>E</b> NEAR A PLANET TO SURVEY &middot; <b>L</b> SHIP LOG &middot; <b>ESC</b> STAR MAP</div>
   <div id="logpanel" class="hidden">
     <div id="logtitle">SHIP LOG</div>
     <div id="log"></div>
   </div>
-  <div id="help">WASD thrust &middot; E dock/scan &middot; L log &middot; ESC star map</div>
+  <div id="help">WASD thrust &middot; E dock/scan &middot; L log &middot; ESC star map &middot; click a linked system to jump</div>
 </div>
 <div id="title" class="screen">
   <div class="panel">

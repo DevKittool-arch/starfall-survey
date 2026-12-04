@@ -98,8 +98,9 @@ function enterSystem(id) {
     firstSysEntry = false;
     const hint = $('syshint');
     hint.classList.remove('hidden'); hint.classList.add('show');
-    clearTimeout(hint._h);
-    hint._h = setTimeout(() => { hint.classList.add('hidden'); hint.classList.remove('show'); }, 7500);
+    clearTimeout(hint._h); clearTimeout(hint._h2);
+    hint._h = setTimeout(() => hint.classList.remove('show'), 6000);
+    hint._h2 = setTimeout(() => hint.classList.add('hidden'), 7400);
   }
   sfx.arrive();
 }
@@ -271,6 +272,7 @@ function surveyPlanet(p) {
   sfx.survey();
   if (p.site) {
     G.sitesDone++;
+    sys.sitesDone = (sys.sitesDone || 0) + 1;
     addLog(`<b>SITE CATALOGED</b> — ${p.name}: ${p.siteDesc}. +${salv} salvage, +${dat} data${extra}`);
   } else {
     addLog(`<b>${p.name}</b> surveyed — ${p.type}: ${p.flavor}. +${salv} salvage, +${dat} data${extra}`);
@@ -329,7 +331,7 @@ function updateParticles(dt) {
 let lastHUD = '';
 function updateHUD() {
   const fuel = Math.round(G.fuel), salv = G.salvage, dat = G.data, hull = Math.round(G.hull);
-  const sig = `${fuel}|${salv}|${dat}|${hull}`;
+  const sig = `${G.state}|${fuel}|${salv}|${dat}|${hull}`;
   if (sig === lastHUD) return;
   lastHUD = sig;
   $('r-fuel').textContent = fuel; $('r-fuel').classList.toggle('low', fuel < 20);
@@ -342,6 +344,9 @@ function updateHUD() {
       `System: <b>${G.galaxy.systems[G.curSys].name}</b><br>` +
       `Visits: ${G.jumps} &middot; Surveys: ${G.surveys} &middot; T+${logTime(G.t)}`
     : '';
+  $('help').textContent = G.state === 'galaxy'
+    ? 'CLICK A LINKED SYSTEM TO PLOT A JUMP · L SHIP LOG'
+    : 'WASD THRUST · HOLD E TO SURVEY · L SHIP LOG · ESC STAR MAP';
 }
 
 // ---------- end ----------
@@ -377,6 +382,9 @@ function reset() {
 }
 
 // ---------- input ----------
+const mouse = { x: 0, y: 0 };
+window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+
 canvas.addEventListener('click', e => {
   if (G.state !== 'galaxy' || G.jump) return;
   const [gx, gy] = s2g(e.clientX, e.clientY);
@@ -427,6 +435,8 @@ function drawStars(par1, par2) {
   }
   ctx.globalAlpha = 1;
 }
+
+const SYS_HUES = ['#7fd4ff', '#ff9ecb', '#ffd479', '#9dffb0', '#c9a2ff', '#ffb38a', '#8afff0', '#f0f27f'];
 
 function drawGalaxy() {
   ctx.fillStyle = '#04060d'; ctx.fillRect(0, 0, W, H);
@@ -479,7 +489,7 @@ function drawGalaxy() {
   for (const s of sys) {
     const [x, y] = g2s(s.x, s.y);
     const isCur = s.id === G.curSys;
-    const hue = s.id === 0 ? '#ffd479' : `hsl(${(s.id * 47) % 360},80%,70%)`;
+    const hue = s.id === 0 ? '#ffd479' : SYS_HUES[s.id % SYS_HUES.length];
     const glowR = isCur ? 40 : 32;
     const glow = ctx.createRadialGradient(x, y, 0, x, y, glowR);
     glow.addColorStop(0, hue + (isCur ? 'ee' : 'bb')); glow.addColorStop(1, 'rgba(0,0,0,0)');
@@ -497,7 +507,7 @@ function drawGalaxy() {
     ctx.fillStyle = 'rgba(160,200,255,0.85)';
     ctx.font = '11px "Segoe UI",sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(s.name, x, y - 16);
-    const sitesLeft = s.sites - s.surveyedIdx.size;
+    const sitesLeft = s.sites - (s.sitesDone || 0);
     ctx.font = '9px "Segoe UI",sans-serif';
     ctx.fillStyle = 'rgba(140,170,220,0.6)';
     ctx.fillText(`${s.star}-type${sitesLeft > 0 ? '  ◈' + sitesLeft : ''}`, x, y + 20);
@@ -531,11 +541,22 @@ function drawGalaxy() {
   // hint
   ctx.fillStyle = 'rgba(120,150,200,0.75)'; ctx.font = '13px "Segoe UI",sans-serif'; ctx.textAlign = 'center';
   ctx.fillText(G.jump ? 'JUMP IN PROGRESS…' : 'CLICK A LINKED SYSTEM TO PLOT A JUMP · ESC IN A SYSTEM RETURNS HERE', W / 2, H - 16);
+  // hover cursor: pointer over a reachable system
+  if (!G.jump) {
+    const [gx, gy] = s2g(mouse.x, mouse.y);
+    const cur = G.galaxy.systems[G.curSys];
+    let hover = false;
+    for (const s of G.galaxy.systems) {
+      if (!cur.lane.includes(s.id)) continue;
+      if (Math.hypot(gx - s.x, gy - s.y) < 46) { hover = true; break; }
+    }
+    canvas.style.cursor = hover ? 'pointer' : 'default';
+  } else canvas.style.cursor = 'default';
 }
 
 function drawSystem() {
   const layout = curLayout();
-  const zoom = Math.min(W / 1500, H / 950);
+  const zoom = Math.min(W / 1650, H / 1000);
   const sx = (wx) => (wx - cam.x) * zoom + W / 2;
   const sy = (wy) => (wy - cam.y) * zoom + H / 2;
 
@@ -606,8 +627,10 @@ function drawSystem() {
     ctx.beginPath(); ctx.moveTo(shipX, shipY); ctx.lineTo(px, py); ctx.stroke();
     ctx.setLineDash([]);
     // progress ring
-    ctx.strokeStyle = '#8fd0ff'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(px, py, (pp.p.radius + 18) * zoom, -Math.PI / 2, -Math.PI / 2 + dockProg * Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = '#8fd0ff'; ctx.lineWidth = 5;
+    ctx.shadowColor = '#8fd0ff'; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.arc(px, py, (dockTarget.p.radius + 18) * zoom, -Math.PI / 2, -Math.PI / 2 + dockProg * Math.PI * 2); ctx.stroke();
+    ctx.shadowBlur = 0;
   }
 
   // labels
@@ -617,9 +640,13 @@ function drawSystem() {
     const px = sx(pp.x), py = sy(pp.y);
     const dShip = Math.hypot(ship.x - pp.x, ship.y - pp.y);
     if (dShip < 320 || p.site || p.surveyed) {
+      const ly = py - p.radius * zoom - 10;
+      // keep the label clear of the ship's screen position
+      if (Math.hypot(px - shipX, ly - shipY) < 52) continue;
+      if (px < -60 || px > W + 60 || ly < -20 || ly > H + 20) continue;
       ctx.font = '11px "Segoe UI",sans-serif';
       ctx.fillStyle = p.surveyed ? 'rgba(140,220,160,0.75)' : 'rgba(200,225,255,0.85)';
-      ctx.fillText(p.name + (p.site && !p.surveyed ? ' ◈' : p.surveyed ? ' ✓' : ''), px, py - p.radius * zoom - 10);
+      ctx.fillText(p.name + (p.site && !p.surveyed ? ' ◈' : p.surveyed ? ' ✓' : ''), px, ly);
     }
   }
   ctx.restore();
