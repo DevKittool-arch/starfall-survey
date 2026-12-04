@@ -59,7 +59,10 @@ if (process.exitCode !== 1) {
     return n;
   };
   const shots = existsSync(join(out, 'screenshots')) ? readdirSync(join(out, 'screenshots')) : [];
-  console.log(`starfall-survey: game/ ${countFiles(join(out, 'game'))} files, screenshots/ ${shots.length}, dossier.json written`);
+  const gameBytes = countFiles(join(out, 'game')) && readdirSync(join(out, 'game'), { recursive: true })
+    .reduce((sum, name) => { try { return sum + lstatSync(join(out, 'game', String(name))).size; } catch { return sum; } }, 0);
+  console.log(`starfall-survey: game/ ${countFiles(join(out, 'game'))} files (${(gameBytes / 1024).toFixed(0)} KiB), screenshots/ ${shots.length}, dossier.json written`);
+  if (shots.length === 0) console.warn('starfall-survey: warning — screenshots/ is empty; the cover image will be missing');
 }
 
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----
