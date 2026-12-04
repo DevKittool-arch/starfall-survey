@@ -1,4 +1,4 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
+// STARFALL SURVEY — a working best-space-exploration-game entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
 // screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
@@ -49,6 +49,17 @@ try {
   // grader keeps a run's output from you, so a local run (above) is where you read this before you submit.
   console.error(refusalReport(out, 'game', caps, err));
   process.exitCode = 1;
+}
+
+// STARFALL SURVEY entry summary: report what was handed in so a local run reads cleanly.
+if (process.exitCode !== 1) {
+  const countFiles = (dir: string): number => {
+    let n = 0;
+    for (const e of readdirSync(dir, { withFileTypes: true })) n += e.isDirectory() ? countFiles(join(dir, e.name)) : 1;
+    return n;
+  };
+  const shots = existsSync(join(out, 'screenshots')) ? readdirSync(join(out, 'screenshots')) : [];
+  console.log(`starfall-survey: game/ ${countFiles(join(out, 'game'))} files, screenshots/ ${shots.length}, dossier.json written`);
 }
 
 // ---- dossier refusals: this block is the same in every make.fun game and app kit's main.ts ----

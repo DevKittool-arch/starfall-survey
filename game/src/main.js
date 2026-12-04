@@ -80,6 +80,8 @@ function toGalaxy() {
   sfx.click();
 }
 
+let firstSysEntry = true;
+
 function enterSystem(id) {
   G.curSys = id;
   G.state = 'system';
@@ -92,6 +94,13 @@ function enterSystem(id) {
   dockTarget = null; dockProg = 0; invuln = 1.5;
   particles = [];
   addLog(`<b>${sys.name}</b> — ${layout.planets.length} bodies, ${sys.star}-type primary`);
+  if (firstSysEntry) {
+    firstSysEntry = false;
+    const hint = $('syshint');
+    hint.classList.remove('hidden'); hint.classList.add('show');
+    clearTimeout(hint._h);
+    hint._h = setTimeout(() => { hint.classList.add('hidden'); hint.classList.remove('show'); }, 7500);
+  }
   sfx.arrive();
 }
 
@@ -443,37 +452,58 @@ function drawGalaxy() {
     g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = g; ctx.fillRect(x - nr, y - nr, nr * 2, nr * 2);
   }
-  // lanes
+  // lanes — reachable jumps glow and flow, the rest stay faint
   const sys = G.galaxy.systems;
-  ctx.lineWidth = 1;
   for (const s of sys) {
     for (const j of s.lane) {
       if (j <= s.id) continue;
       const t = sys[j];
       const [x1, y1] = g2s(s.x, s.y), [x2, y2] = g2s(t.x, t.y);
       const reachable = s.id === G.curSys || t.id === G.curSys;
-      ctx.strokeStyle = reachable ? 'rgba(140,200,255,0.5)' : 'rgba(90,130,200,0.15)';
-      ctx.setLineDash(reachable ? [] : [4, 6]);
-      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      if (reachable) {
+        ctx.strokeStyle = 'rgba(140,200,255,0.10)'; ctx.lineWidth = 5;
+        ctx.setLineDash([]);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(150,215,255,0.6)'; ctx.lineWidth = 1.6;
+        ctx.setLineDash([9, 13]); ctx.lineDashOffset = -(G.t * 36 % 22);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      } else {
+        ctx.strokeStyle = 'rgba(90,130,200,0.14)'; ctx.lineWidth = 1;
+        ctx.setLineDash([3, 7]); ctx.lineDashOffset = 0;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      }
     }
   }
-  ctx.setLineDash([]);
+  ctx.setLineDash([]); ctx.lineWidth = 1;
   // systems
   for (const s of sys) {
     const [x, y] = g2s(s.x, s.y);
     const isCur = s.id === G.curSys;
     const hue = s.id === 0 ? '#ffd479' : `hsl(${(s.id * 47) % 360},80%,70%)`;
-    const glow = ctx.createRadialGradient(x, y, 0, x, y, 26);
-    glow.addColorStop(0, hue + 'cc'); glow.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = glow; ctx.fillRect(x - 26, y - 26, 52, 52);
+    const glowR = isCur ? 40 : 32;
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, glowR);
+    glow.addColorStop(0, hue + (isCur ? 'ee' : 'bb')); glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow; ctx.fillRect(x - glowR, y - glowR, glowR * 2, glowR * 2);
     ctx.fillStyle = isCur ? '#ffffff' : hue;
-    ctx.beginPath(); ctx.arc(x, y, isCur ? 7 : 5, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, isCur ? 8 : 6, 0, 7); ctx.fill();
+    ctx.strokeStyle = isCur ? 'rgba(255,255,255,0.8)' : 'rgba(200,225,255,0.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(x, y, isCur ? 8 : 6, 0, 7); ctx.stroke();
+    if (isCur) {
+      const pr = 13 + Math.sin(G.t * 3.2) * 3;
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+      ctx.beginPath(); ctx.arc(x, y, pr, 0, 7); ctx.stroke();
+    }
     ctx.fillStyle = 'rgba(160,200,255,0.85)';
     ctx.font = '11px "Segoe UI",sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(s.name, x, y - 14);
+    ctx.fillText(s.name, x, y - 16);
+    const sitesLeft = s.sites - s.surveyedIdx.size;
+    ctx.font = '9px "Segoe UI",sans-serif';
+    ctx.fillStyle = 'rgba(140,170,220,0.6)';
+    ctx.fillText(`${s.star}-type${sitesLeft > 0 ? '  ◈' + sitesLeft : ''}`, x, y + 20);
     if (s.visited && !isCur) {
       ctx.fillStyle = 'rgba(140,220,160,0.8)';
-      ctx.fillText('✓', x + 10, y + 4);
+      ctx.fillText('✓', x + 11, y + 4);
     }
   }
   // ship marker
