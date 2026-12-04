@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STARFALL SURVEY</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud" class="hidden">
+  <div id="resources">
+    <div class="res"><span class="k">FUEL</span><span class="v" id="r-fuel">100</span></div>
+    <div class="res"><span class="k">SALVAGE</span><span class="v" id="r-salvage">0</span></div>
+    <div class="res"><span class="k">DATA</span><span class="v" id="r-data">0</span></div>
+    <div class="res"><span class="k">HULL</span><span class="v" id="r-hull">100</span></div>
+  </div>
+  <div id="objective"></div>
+  <div id="prompt" class="hidden"></div>
+  <div id="logpanel" class="hidden">
+    <div id="logtitle">SHIP LOG</div>
+    <div id="log"></div>
+  </div>
+  <div id="help">WASD thrust &middot; E dock/scan &middot; L log &middot; ESC star map</div>
+</div>
+<div id="title" class="screen">
+  <div class="panel">
+    <h1>STARFALL<span> SURVEY</span></h1>
+    <p class="sub">Deep-range survey initiative &middot; vessel <b>Kestrel-9</b></p>
+    <p class="desc">Chart the Lyra Reach. Burn between star systems, survey
+    planets and anomalies, recover salvage and xenodata. Catalog every marked
+    site to complete the survey. Watch your fuel, your hull, and the dark.</p>
+    <div class="controls">
+      <div><b>CLICK</b> a linked system on the star map to plot a jump</div>
+      <div><b>W A S D</b> thrust &middot; <b>E</b> dock &amp; scan &middot; <b>L</b> ship log &middot; <b>ESC</b> star map</div>
+    </div>
+    <button id="start">BEGIN SURVEY</button>
+    <p class="foot">keyboard + mouse &middot; runs fully offline</p>
+  </div>
+</div>
+<div id="end" class="screen hidden">
+  <div class="panel">
+    <h1 id="endtitle">SURVEY COMPLETE</h1>
+    <div id="endstats"></div>
+    <button id="again">FLY AGAIN</button>
+  </div>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
